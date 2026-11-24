@@ -1,5 +1,15 @@
+import type { GarmentCategory } from '@/detectors/category';
+
+/** Rozetten seçilen ürün. */
+export interface GarmentSelection {
+  imageUrl: string;
+  title: string;
+  category: GarmentCategory;
+  pageUrl: string;
+}
+
 /** Extension parçaları arasındaki mesaj protokolü. */
-export type AynamMessage = { type: 'ping' } | { type: 'open-tryon'; imageUrl: string };
+export type AynamMessage = { type: 'ping' } | { type: 'open-tryon'; selection: GarmentSelection };
 
 export type AynamResponse = { ok: true } | { ok: false; error: string };
 

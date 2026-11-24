@@ -1,5 +1,9 @@
 import { syncContentScriptRegistration } from '@/shared/registration';
-import { CONTENT_SCRIPT_PUBLIC_PATH } from '@/shared/messages';
+import {
+  CONTENT_SCRIPT_PUBLIC_PATH,
+  type AynamMessage,
+  type AynamResponse,
+} from '@/shared/messages';
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(async ({ reason }) => {
@@ -10,6 +14,15 @@ export default defineBackground(() => {
   browser.runtime.onStartup.addListener(() => void syncContentScriptRegistration());
   browser.permissions.onAdded.addListener(() => void syncContentScriptRegistration());
   browser.permissions.onRemoved.addListener(() => void syncContentScriptRegistration());
+
+  browser.runtime.onMessage.addListener((msg: AynamMessage) => {
+    if (msg.type === 'open-tryon') {
+      // Faz 2'de deneme penceresini besleyecek.
+      void browser.storage.session.set({ lastSelection: msg.selection });
+      return Promise.resolve({ ok: true } satisfies AynamResponse);
+    }
+    return undefined;
+  });
 
   // İzin verilmemişse bile ikon tıklaması (activeTab) ile o sekmede çalışabilsin.
   browser.action.onClicked.addListener(async (tab) => {
