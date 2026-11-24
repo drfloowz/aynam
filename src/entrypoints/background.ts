@@ -1,9 +1,35 @@
 import { syncContentScriptRegistration } from '@/shared/registration';
 import {
   CONTENT_SCRIPT_PUBLIC_PATH,
+  tryonHash,
   type AynamMessage,
-  type AynamResponse,
+  type GarmentSelection,
 } from '@/shared/messages';
+
+const WINDOW_KEY = (sid: string) => `tryonWindow:${sid}`;
+
+/** Deneme penceresini ayrı bir Chrome penceresinde açar (ya da açık olanı öne getirir). */
+async function openTryonWindow(sid: string, selection: GarmentSelection): Promise<void> {
+  const key = WINDOW_KEY(sid);
+  const existing = (await browser.storage.session.get(key))[key] as number | undefined;
+  if (existing !== undefined) {
+    try {
+      await browser.windows.update(existing, { focused: true });
+      const msg: AynamMessage = { type: 'tryon-select', sid, selection };
+      await browser.runtime.sendMessage(msg).catch(() => undefined);
+      return;
+    } catch {
+      // Pencere kapatılmış; yenisini aç.
+    }
+  }
+  const win = await browser.windows.create({
+    url: browser.runtime.getURL('/tryon.html') + '?mode=window' + tryonHash(sid, selection),
+    type: 'popup',
+    width: 400,
+    height: 640,
+  });
+  if (win?.id !== undefined) await browser.storage.session.set({ [key]: win.id });
+}
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(async ({ reason }) => {
@@ -15,13 +41,38 @@ export default defineBackground(() => {
   browser.permissions.onAdded.addListener(() => void syncContentScriptRegistration());
   browser.permissions.onRemoved.addListener(() => void syncContentScriptRegistration());
 
-  browser.runtime.onMessage.addListener((msg: AynamMessage) => {
-    if (msg.type === 'open-tryon') {
-      // Faz 2'de deneme penceresini besleyecek.
-      void browser.storage.session.set({ lastSelection: msg.selection });
-      return Promise.resolve({ ok: true } satisfies AynamResponse);
+  browser.runtime.onMessage.addListener((msg: AynamMessage, sender) => {
+    switch (msg.type) {
+      case 'tryon-ready': {
+        // Sayfa içi iframe yüklendi: aynı sekmenin ana çerçevesindeki content script'e ilet.
+        const tabId = sender.tab?.id;
+        if (tabId !== undefined && sender.frameId !== 0) {
+          void browser.tabs.sendMessage(tabId, msg, { frameId: 0 }).catch(() => undefined);
+        }
+        return undefined;
+      }
+      case 'open-tryon-window': {
+        const tabId = sender.tab?.id;
+        return openTryonWindow(msg.sid, msg.selection).then(async () => {
+          if (tabId !== undefined) {
+            const moved: AynamMessage = { type: 'tryon-moved-to-window', sid: msg.sid };
+            await browser.tabs.sendMessage(tabId, moved, { frameId: 0 }).catch(() => undefined);
+          }
+          return { ok: true };
+        });
+      }
+      case 'open-camera-permission':
+        return browser.windows
+          .create({
+            url: browser.runtime.getURL('/camera.html'),
+            type: 'popup',
+            width: 440,
+            height: 420,
+          })
+          .then(() => ({ ok: true }));
+      default:
+        return undefined;
     }
-    return undefined;
   });
 
   // İzin verilmemişse bile ikon tıklaması (activeTab) ile o sekmede çalışabilsin.

@@ -17,7 +17,8 @@
     "postinstall": "wxt prepare",
     "e2e": "wxt build && node tests/e2e/load-extension.mjs",
     "e2e:sites": "wxt build && node tests/e2e/sites.mjs",
-    "harness": "vite build -c vite.harness.config.ts"
+    "harness": "vite build -c vite.harness.config.ts",
+    "e2e:tryon": "wxt build && node tests/e2e/tryon.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

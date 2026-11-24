@@ -2,7 +2,7 @@
 
 Alışveriş sitelerinde üst giyim ürünlerini kameranızda, canlı olarak üstünüzde görmenizi sağlayan Chrome uzantısı. Sunucu, hesap ya da giriş yok; her şey bilgisayarınızda çalışır.
 
-> Durum: **Faz 1** (ürün görseli tespiti + “✦ Üstümde Gör” rozeti). Rozete tıklamak şimdilik seçimi kaydeder; deneme penceresi Faz 2'de gelecek.
+> Durum: **Faz 2** (rozet → sayfa içinde yüzer deneme penceresi + canlı kamera). Kıyafet bindirme (vücut takibi) Faz 3'te gelecek.
 
 ## Gizlilik
 
@@ -40,14 +40,15 @@ Kodu değiştirdikten sonra `npm run build` çalıştırın ve `chrome://extensi
 
 ## Komutlar
 
-| Komut               | Ne yapar                                                                                                                                                                                                                     |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`     | `.output/chrome-mv3` klasörüne üretim derlemesi                                                                                                                                                                              |
-| `npm run dev`       | Otomatik yenilemeli geliştirme modu                                                                                                                                                                                          |
-| `npm run check`     | TypeScript (strict), ESLint, Prettier ve birim testleri                                                                                                                                                                      |
-| `npm run e2e`       | Uzantıyı gerçek Chromium'a yükleyip duman testi yapar. Playwright tarayıcısı kurulu değilse: `npx playwright install chromium` ya da `AYNAM_CHROMIUM=/yol/chromium npm run e2e`                                              |
-| `npm run e2e:sites` | Rozet tespitini gerçek alışveriş sitelerinde dener, ekran görüntüsü alır. Bot koruması olan siteler headless tarayıcıyı engeller (aşağıya bakın).                                                                            |
-| `npm run harness`   | Dedektörü tek dosyalık bir betik olarak derler (`.output/harness/harness.js`); geliştirici araçları konsoluna yapıştırıp herhangi bir sayfada `window.__aynam.report()` ile neyin neden kabul/ret edildiğini görebilirsiniz. |
+| Komut               | Ne yapar                                                                                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run build`     | `.output/chrome-mv3` klasörüne üretim derlemesi                                                                                                                                                                                      |
+| `npm run dev`       | Otomatik yenilemeli geliştirme modu                                                                                                                                                                                                  |
+| `npm run check`     | TypeScript (strict), ESLint, Prettier ve birim testleri                                                                                                                                                                              |
+| `npm run e2e`       | Uzantıyı gerçek Chromium'a yükleyip duman testi yapar. Playwright tarayıcısı kurulu değilse: `npx playwright install chromium` ya da `AYNAM_CHROMIUM=/yol/chromium npm run e2e`                                                      |
+| `npm run e2e:sites` | Rozet tespitini gerçek alışveriş sitelerinde dener, ekran görüntüsü alır. Bot koruması olan siteler headless tarayıcıyı engeller (aşağıya bakın).                                                                                    |
+| `npm run e2e:tryon` | Sahte kamera ve sahte mağaza sayfasıyla deneme penceresini uçtan uca test eder: rozet → pencere → canlı kamera → ürün değiştir → küçült (kamera durur) → sürükle → kapat. `AYNAM_NO_PERMISSION=1` ile izin verilmediği durumu dener. |
+| `npm run harness`   | Dedektörü tek dosyalık bir betik olarak derler (`.output/harness/harness.js`); geliştirici araçları konsoluna yapıştırıp herhangi bir sayfada `window.__aynam.report()` ile neyin neden kabul/ret edildiğini görebilirsiniz.         |
 
 ## Mimari
 
@@ -68,6 +69,16 @@ tests/                birim testleri (Vitest) ve e2e duman testi
 **Neden iframe?** Kamera sayfanın içinde açılsaydı Chrome izni alışveriş sitesine verirdi. Ayrıca bazı siteler kamerayı tamamen engelliyor, sitenin güvenlik kuralları (CSP) da modellerin ve worker'ların yüklenmesini zorlaştırırdı. Deneme penceresi Aynam'ın kendi sayfası olduğu için bu sorunların hiçbiri yaşanmaz.
 
 **Mankenli ürün fotoğrafları:** Modelli fotoğraflardan yalnızca kıyafeti ayırmak için bir kıyafet ayrıştırma (clothes parsing) modeli kullanılacak. Bu işlem ürün başına **bir kez** yapılıp önbelleğe alınır. Saniyede 24+ kare gereken canlı kısım yalnızca vücut takibi ve çizimdir; o da tarayıcıda GPU ile rahat çalışır.
+
+## Deneme penceresi
+
+- Rozete tıklayınca sayfanın sol altında **380×560** px'lik bir pencere açılır. Başlık çubuğundan sürüklenir; konumu hatırlanır. **–** ile küçülür, **×** ile kapanır.
+- Pencerenin dış kabuğu sayfada kapalı bir Shadow DOM'dadır. Kamerayı açan içerik ise Aynam'ın kendi sayfasıdır (`tryon.html`, extension origin'li iframe). Bu sayede sitenin CSS'i ve kodu pencereye karışamaz, kamera izni de siteye değil Aynam'a aittir.
+- Pencere açıkken başka bir rozete tıklamak ürünü değiştirir.
+- **Kamera yalnızca pencere açık ve küçültülmemişken çalışır.** Küçültünce akış durdurulur; kapatınca iframe belgesi yok edilir ve kamera ışığı söner.
+- İlk kullanımda sayfa içindeki pencere izin istemini gösteremezse **“Kameraya izin ver”** düğmesi çıkar. Bu düğme izni Aynam'ın küçük bir penceresinde bir kez ister.
+- **Kamera izni kurulumda bir kez** ayarlar sayfasından verilir; sonra hiçbir sitede ayrıca sorulmaz. Chrome, başka bir sitenin içine gömülü uzantı çerçevesinde izin istemi göstermediği için izin yalnızca Aynam'ın kendi sayfasında (ayarlar ya da küçük izin penceresi) istenebilir.
+- Bazı siteler gömülü çerçevelerde kamerayı `Permissions-Policy` ile yasaklar (ör. LC Waikiki: `camera=(self "https://cc.lcwaikiki.com")`). Bu sitelerde deneme otomatik olarak **ayrı küçük bir Chrome penceresinde** açılır; sonraki rozet tıklamaları aynı pencerede ürünü değiştirir. Sayfa içi pencere sitenin CSP'si yüzünden hiç yüklenemezse **“Ayrı pencerede aç”** düğmesi çıkar.
 
 ## Ürün görseli tespiti
 

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Test Mağazası</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 260px);
+        gap: 16px;
+        padding: 16px;
+      }
+      .card {
+        position: relative;
+      }
+      .card img {
+        width: 260px;
+        height: 360px;
+        object-fit: cover;
+        display: block;
+        background: #ddd;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grid">
+      <div class="card">
+        <a href="/urun/1"><img src="/img/1.svg" alt="Kapüşonlu Sweatshirt" /></a>
+        <div class="product-name">Kapüşonlu Sweatshirt</div>
+        <span>1.299,99 TL</span>
+      </div>
+      <div class="card">
+        <a href="/urun/2"><img src="/img/2.svg" alt="Oxford Gömlek" /></a>
+        <div class="product-name">Oxford Gömlek</div>
+        <span>899,99 TL</span>
+      </div>
+      <div class="card">
+        <a href="/urun/3"><img src="/img/3.svg" alt="Slim Fit Jean Pantolon" /></a>
+        <div class="product-name">Slim Fit Jean Pantolon</div>
+        <span>1.099,99 TL</span>
+      </div>
+    </div>
+  </body>
+</html>
