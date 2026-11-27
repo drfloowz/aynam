@@ -46,5 +46,12 @@ describe('yardımcılar', () => {
   it('isPlaceholderUrl', () => {
     expect(isPlaceholderUrl('https://x.com/spacer.gif')).toBe(true);
     expect(isPlaceholderUrl('https://x.com/kazak.jpg')).toBe(false);
+    expect(
+      isPlaceholderUrl(
+        'https://static.zara.net/stdstatic/10.22.0/images/transparent-background.png',
+      ),
+    ).toBe(true);
+    expect(isPlaceholderUrl('https://cdn.x.com/lazy-load.svg?v=2')).toBe(true);
+    expect(isPlaceholderUrl('https://cdn.x.com/urun-lazy-kazak.jpg')).toBe(false);
   });
 });

@@ -10,23 +10,24 @@ const STYLE = `
 :host { all: initial; }
 .panel {
   position: fixed; left: 16px; bottom: 16px; z-index: 2147483646;
-  width: 380px; height: min(560px, calc(100vh - 32px));
+  width: 440px; height: min(500px, calc(100vh - 32px));
   display: flex; flex-direction: column; overflow: hidden;
   border-radius: 14px; background: #0d0d0f;
   box-shadow: 0 14px 44px rgba(0,0,0,.30), 0 0 0 .5px rgba(0,0,0,.25);
   font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   color-scheme: light dark;
 }
-.panel.min { height: 38px; width: 260px; }
+.panel.min { height: 38px; width: 280px; }
 .panel.min iframe, .panel.min .fallback { display: none; }
 .bar {
-  flex: none; height: 38px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px;
+  flex: none; height: 38px; display: grid; grid-template-columns: 58px 1fr 58px; align-items: center; padding: 0 6px;
   background: linear-gradient(#fafafb, #ebebee); color: #1f1b24;
   border-bottom: .5px solid rgba(0,0,0,.12);
   cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
 }
 .bar.dragging { cursor: grabbing; }
-.title { flex: 1; min-width: 0; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title { grid-column: 2; min-width: 0; text-align: center; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.controls { grid-column: 3; display: flex; justify-content: flex-end; gap: 4px; }
 .star { color: #b0892f; margin: 0 3px; }
 .sub { font-weight: 500; color: #6b6873; }
 .ctl {
@@ -51,7 +52,7 @@ iframe { flex: 1; width: 100%; border: 0; background: #0d0d0f; color-scheme: nor
   .ctl { color: #c3c0ca; }
   .ctl:hover { background: rgba(255,255,255,.09); }
 }
-@media (max-width: 420px) { .panel { width: calc(100vw - 16px); left: 8px; } }
+@media (max-width: 480px) { .panel { width: calc(100vw - 16px); left: 8px; } }
 `;
 
 type Send = (msg: AynamMessage) => void;
@@ -139,7 +140,10 @@ export class TryOnPopup {
 
     const minBtn = this.control('–', t('minimize'), () => this.setMinimized(!this.minimized));
     const closeBtn = this.control('×', t('close'), () => this.close());
-    bar.append(title, minBtn, closeBtn);
+    const controls = document.createElement('div');
+    controls.className = 'controls';
+    controls.append(minBtn, closeBtn);
+    bar.append(title, controls);
 
     const iframe = document.createElement('iframe');
     iframe.allow = 'camera';

@@ -7,6 +7,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const SHOP = 'https://shop.aynam.test';
+// Deneme penceresi ölçüleri (src/content/popup.ts ile aynı) ve düğme merkezleri.
+const PANEL = { w: 440, h: 500, minW: 280, left: 16, bottom: 16, bar: 38 };
+const closeX = (left, w) => left + w - 6 - 13;
+const minX = (left, w) => left + w - 6 - 26 - 4 - 13;
 const ext = mkdtempSync(join(tmpdir(), 'aynam-ext-'));
 cpSync(resolve('.output/chrome-mv3'), ext, { recursive: true });
 const manifestPath = join(ext, 'manifest.json');
@@ -134,7 +138,7 @@ try {
   check(true, 'ikinci rozet ürünü değiştirdi');
 
   // Kabuk kapalı shadow root kullanır; kontrollere koordinatla tıklıyoruz.
-  const bar = { x: 16 + 380 - 50, y: 860 - 16 - 560 + 19 }; // küçült düğmesi civarı
+  const bar = { x: minX(PANEL.left, PANEL.w), y: 860 - PANEL.bottom - PANEL.h + PANEL.bar / 2 };
   await page.mouse.click(bar.x, bar.y);
   await frame.waitForSelector('[data-camera="idle"]', { state: 'attached', timeout: 5000 });
   const tracksAfterMin = await frame.evaluate(() => {
@@ -143,12 +147,12 @@ try {
   });
   check(tracksAfterMin === 0, 'küçültünce kamera durdu');
 
-  await page.mouse.click(16 + 260 - 6 - 13 - 32, 860 - 16 - 19); // küçük pencere 260px genişlikte
+  await page.mouse.click(minX(PANEL.left, PANEL.minW), 860 - PANEL.bottom - PANEL.bar / 2);
   await frame.waitForSelector('[data-camera="live"]', { state: 'attached', timeout: 8000 });
   check(true, 'büyütünce kamera yeniden açıldı');
 
   // Sürükleme: başlık çubuğundan tut ve taşı.
-  const titleY = 860 - 16 - 560 + 19;
+  const titleY = 860 - PANEL.bottom - PANEL.h + PANEL.bar / 2;
   await page.mouse.move(80, titleY);
   await page.mouse.down();
   await page.mouse.move(480, titleY - 120, { steps: 8 });
@@ -159,7 +163,7 @@ try {
   check(Boolean(box && box.x > 300), `sürükleme pencereyi taşıdı (x=${Math.round(box?.x ?? 0)})`);
 
   // Kapat: × düğmesi taşınmış başlık çubuğunun sağında.
-  if (box) await page.mouse.click(box.x + 380 - 20, box.y - 19);
+  if (box) await page.mouse.click(closeX(box.x, PANEL.w), box.y - PANEL.bar / 2);
   await page.waitForFunction(() => !document.querySelector('aynam-root'), null, { timeout: 5000 });
   check(true, 'kapatınca pencere kaldırıldı');
   await page.waitForTimeout(300);

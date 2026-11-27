@@ -25,6 +25,12 @@ const tr = {
   permBody:
     'Aynam kamera görüntünüzü yalnızca bilgisayarınızda işler; hiçbir yere göndermez veya kaydetmez. Deneme penceresinin kamerayı açabilmesi için bir kez izin verin.',
   permGranted: 'İzin verildi. Bu pencere kapanıyor…',
+  modelLoading: 'Model yükleniyor…',
+  modelError: 'Vücut takibi başlatılamadı.',
+  noBody: 'Vücut algılanamadı, biraz geri çekil.',
+  tooClose: 'Biraz geri çekil; omuzların ve göğsün görünsün.',
+  garmentLoading: 'Ürün hazırlanıyor…',
+  garmentError: 'Ürün görseli alınamadı.',
 } as const;
 
 export type MessageKey = keyof typeof tr;
@@ -55,6 +61,12 @@ const en: Record<MessageKey, string> = {
   permBody:
     'Aynam processes your camera image only on your computer; it never sends or stores it. Allow it once so the try-on window can use the camera.',
   permGranted: 'Permission granted. Closing this window…',
+  modelLoading: 'Loading model…',
+  modelError: 'Body tracking could not start.',
+  noBody: 'No body detected, step back a little.',
+  tooClose: 'Step back a little so your shoulders and chest are visible.',
+  garmentLoading: 'Preparing product…',
+  garmentError: 'Could not load the product image.',
 };
 
 export type Lang = 'tr' | 'en';

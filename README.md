@@ -2,7 +2,7 @@
 
 Alışveriş sitelerinde üst giyim ürünlerini kameranızda, canlı olarak üstünüzde görmenizi sağlayan Chrome uzantısı. Sunucu, hesap ya da giriş yok; her şey bilgisayarınızda çalışır.
 
-> Durum: **Faz 2** (rozet → sayfa içinde yüzer deneme penceresi + canlı kamera). Kıyafet bindirme (vücut takibi) Faz 3'te gelecek.
+> Durum: **Faz 3** (vücut takibi + kıyafetin omuz/kalçaya oturtulması, landmark yumuşatma). Arka plan silme, kol/boyun katmanlama ve ışık uyumu Faz 4'te gelecek.
 
 ## Gizlilik
 
@@ -40,15 +40,16 @@ Kodu değiştirdikten sonra `npm run build` çalıştırın ve `chrome://extensi
 
 ## Komutlar
 
-| Komut               | Ne yapar                                                                                                                                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run build`     | `.output/chrome-mv3` klasörüne üretim derlemesi                                                                                                                                                                                      |
-| `npm run dev`       | Otomatik yenilemeli geliştirme modu                                                                                                                                                                                                  |
-| `npm run check`     | TypeScript (strict), ESLint, Prettier ve birim testleri                                                                                                                                                                              |
-| `npm run e2e`       | Uzantıyı gerçek Chromium'a yükleyip duman testi yapar. Playwright tarayıcısı kurulu değilse: `npx playwright install chromium` ya da `AYNAM_CHROMIUM=/yol/chromium npm run e2e`                                                      |
-| `npm run e2e:sites` | Rozet tespitini gerçek alışveriş sitelerinde dener, ekran görüntüsü alır. Bot koruması olan siteler headless tarayıcıyı engeller (aşağıya bakın).                                                                                    |
-| `npm run e2e:tryon` | Sahte kamera ve sahte mağaza sayfasıyla deneme penceresini uçtan uca test eder: rozet → pencere → canlı kamera → ürün değiştir → küçült (kamera durur) → sürükle → kapat. `AYNAM_NO_PERMISSION=1` ile izin verilmediği durumu dener. |
-| `npm run harness`   | Dedektörü tek dosyalık bir betik olarak derler (`.output/harness/harness.js`); geliştirici araçları konsoluna yapıştırıp herhangi bir sayfada `window.__aynam.report()` ile neyin neden kabul/ret edildiğini görebilirsiniz.         |
+| Komut                     | Ne yapar                                                                                                                                                                                                                                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`           | `.output/chrome-mv3` klasörüne üretim derlemesi                                                                                                                                                                                                                                                    |
+| `npm run dev`             | Otomatik yenilemeli geliştirme modu                                                                                                                                                                                                                                                                |
+| `npm run check`           | TypeScript (strict), ESLint, Prettier ve birim testleri                                                                                                                                                                                                                                            |
+| `npm run e2e`             | Uzantıyı gerçek Chromium'a yükleyip duman testi yapar. Playwright tarayıcısı kurulu değilse: `npx playwright install chromium` ya da `AYNAM_CHROMIUM=/yol/chromium npm run e2e`                                                                                                                    |
+| `npm run e2e:sites`       | Rozet tespitini gerçek alışveriş sitelerinde dener, ekran görüntüsü alır. Bot koruması olan siteler headless tarayıcıyı engeller (aşağıya bakın).                                                                                                                                                  |
+| `npm run e2e:tryon`       | Sahte kamera ve sahte mağaza sayfasıyla deneme penceresini uçtan uca test eder: rozet → pencere → canlı kamera → ürün değiştir → küçült (kamera durur) → sürükle → kapat. `AYNAM_NO_PERMISSION=1` ile izin verilmediği durumu dener.                                                               |
+| `node tests/e2e/pose.mjs` | Gerçek bir insan pozuyla vücut takibi + bindirme + FPS testi. Telif nedeniyle görseller repoda yok: `AYNAM_FAKE_VIDEO=kamera.y4m AYNAM_GARMENT_IMAGE=urun.jpg` verin (`.y4m` için: `ffmpeg -loop 1 -i foto.jpg -t 1 -r 30 -vf scale=-2:720,pad=1280:720:(ow-iw)/2:0 -pix_fmt yuv420p kamera.y4m`). |
+| `npm run harness`         | Dedektörü tek dosyalık bir betik olarak derler (`.output/harness/harness.js`); geliştirici araçları konsoluna yapıştırıp herhangi bir sayfada `window.__aynam.report()` ile neyin neden kabul/ret edildiğini görebilirsiniz.                                                                       |
 
 ## Mimari
 
@@ -79,6 +80,18 @@ tests/                birim testleri (Vitest) ve e2e duman testi
 - İlk kullanımda sayfa içindeki pencere izin istemini gösteremezse **“Kameraya izin ver”** düğmesi çıkar. Bu düğme izni Aynam'ın küçük bir penceresinde bir kez ister.
 - **Kamera izni kurulumda bir kez** ayarlar sayfasından verilir; sonra hiçbir sitede ayrıca sorulmaz. Chrome, başka bir sitenin içine gömülü uzantı çerçevesinde izin istemi göstermediği için izin yalnızca Aynam'ın kendi sayfasında (ayarlar ya da küçük izin penceresi) istenebilir.
 - Bazı siteler gömülü çerçevelerde kamerayı `Permissions-Policy` ile yasaklar (ör. LC Waikiki: `camera=(self "https://cc.lcwaikiki.com")`). Bu sitelerde deneme otomatik olarak **ayrı küçük bir Chrome penceresinde** açılır; sonraki rozet tıklamaları aynı pencerede ürünü değiştirir. Sayfa içi pencere sitenin CSP'si yüzünden hiç yüklenemezse **“Ayrı pencerede aç”** düğmesi çıkar.
+
+## Canlı deneme motoru (Faz 3)
+
+1. **Vücut takibi:** MediaPipe Pose Landmarker (lite model, GPU; olmazsa CPU) her kamera karesinde `requestVideoFrameCallback` ile çalışır. Model ve WASM dosyaları pakettedir (`public/models`, `public/mediapipe`); çalışırken hiçbir şey indirilmez.
+2. **Dayanaklar:** sol/sağ omuz (11, 12) ve kalça ortası (23, 24). Laptop kamerasında kalçalar genelde kadraj dışında kaldığı için, görünmüyorlarsa omuz çizgisine dik yönde gövde oranıyla tahmin edilir.
+3. **Yumuşatma:** üç dayanak noktası One-Euro filtresinden geçer; durgunken titreme bastırılır, hızlı harekette gecikme düşük kalır.
+4. **Arka plan silme:** ürün fotoğraflarının çoğu düz stüdyo fonunda çekilir. Kenarlardaki baskın renk fon kabul edilir ve kenarlardan içeri doğru yalnızca ona bağlı benzer pikseller silinir (kıyafetin içindeki fona benzer renkler, ör. beyaz yaka, korunur). Desenli ya da sokak fotoğraflarında fon silinmez.
+5. **Kıyafetin dayanakları:** ürün fotoğrafında manken varsa aynı model mankenin omuz/kalçasını bulur, böylece kıyafet bire bir eşlenir. Mankensiz (düz/flat-lay) fotoğrafta dayanaklar silinmiş fonun bıraktığı kıyafet sınırlarından hesaplanır. Mankenli fotoğrafta şimdilik yalnızca gövde bölgesi çizilir (Faz 4'te segmentasyon gelecek).
+6. **Kadraj:** kamera görüntüsü kareye yakın pencereyi her zaman tamamen doldurur; zoom yapılmaz. Kişi kenara kayarsa görüntü onu yatayda yumuşakça ortalar. Omuzlar görüntünün alt kısmına düşerse “Biraz geri çekil” uyarısı çıkar.
+7. **Çizim:** video karesi ve kıyafet aynı canvas'a, aynı karede çizilir (kayma/gecikme yok). Kıyafet üç noktadan afin dönüşümle ölçeklenir, döndürülür ve eğilir. Sağ üstte FPS göstergesi var; `?debug=1` ile dayanak noktaları da çizilir.
+
+Ölçüm (headless Chromium, sahte 30 FPS kamera, M serisi Mac): model yükleme ~0,3–0,5 sn, ısındıktan sonra 27–31 FPS (kameranın sınırı). Gerçek kamera ve tarayıcıda değerler farklı olabilir.
 
 ## Ürün görseli tespiti
 

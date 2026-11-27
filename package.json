@@ -15,12 +15,15 @@
     "test": "vitest run",
     "check": "npm run compile && npm run lint && npm run format:check && npm run test",
     "postinstall": "wxt prepare",
-    "e2e": "wxt build && node tests/e2e/load-extension.mjs",
-    "e2e:sites": "wxt build && node tests/e2e/sites.mjs",
+    "e2e": "npm run build && node tests/e2e/load-extension.mjs",
+    "e2e:sites": "npm run build && node tests/e2e/sites.mjs",
     "harness": "vite build -c vite.harness.config.ts",
-    "e2e:tryon": "wxt build && node tests/e2e/tryon.mjs"
+    "e2e:tryon": "npm run build && node tests/e2e/tryon.mjs",
+    "prebuild": "node scripts/fetch-assets.mjs",
+    "predev": "node scripts/fetch-assets.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

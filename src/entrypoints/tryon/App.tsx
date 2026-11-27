@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t, type MessageKey } from '@/shared/i18n';
 import { parseTryonHash, type AynamMessage, type GarmentSelection } from '@/shared/messages';
 import type { CameraStatus } from '@/ui/camera';
 import { useCamera } from '@/ui/useCamera';
+import { useTryOn } from '@/ui/useTryOn';
 
 const initial = parseTryonHash(location.hash);
-const isWindow = new URLSearchParams(location.search).get('mode') === 'window';
+const query = new URLSearchParams(location.search);
+const isWindow = query.get('mode') === 'window';
+/** ?debug=1: omuz/kalça noktalarını çiz. (Faz 5'te ayarlara taşınacak.) */
+const debug = query.get('debug') === '1';
 
 const STATUS_TEXT: Partial<Record<CameraStatus, MessageKey>> = {
   requesting: 'camRequesting',
@@ -25,6 +29,9 @@ export function App() {
   const [selection, setSelection] = useState<GarmentSelection | null>(initial.selection);
   const [visible, setVisible] = useState(true);
   const { videoRef, status, retry } = useCamera(visible);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const live = status === 'live';
+  const tryon = useTryOn(videoRef, canvasRef, live, selection?.imageUrl ?? null, debug);
 
   useEffect(() => {
     const onMessage = (msg: AynamMessage) => {
@@ -55,12 +62,21 @@ export function App() {
       data-camera={status}
     >
       <div className="relative flex-1 overflow-hidden bg-black">
+        {/* Video yalnızca kaynak; görüntü canvas'a kıyafetle birlikte aynı karede çizilir. */}
         <video
           ref={videoRef}
-          className="absolute inset-0 h-full w-full -scale-x-100 object-cover"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
           playsInline
           muted
           autoPlay
+        />
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 h-full w-full -scale-x-100"
+          data-body={tryon.body}
+          data-model={tryon.model}
+          data-garment={tryon.garmentStatus}
+          data-garment-source={tryon.garmentSource}
         />
 
         {selection && (
@@ -89,10 +105,15 @@ export function App() {
             }
           />
         )}
-        {!selection && status === 'live' && (
-          <div className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-lg bg-black/60 px-3 py-1.5 text-xs">
-            {t('noProduct')}
-          </div>
+        {live && (
+          <>
+            <Toast text={liveMessage(tryon, Boolean(selection))} />
+            {tryon.fps > 0 && (
+              <div className="absolute top-2 right-2 rounded-md bg-black/55 px-1.5 py-0.5 font-mono text-[10px] text-neutral-200 tabular-nums">
+                {tryon.fps} FPS
+              </div>
+            )}
+          </>
         )}
       </div>
       <footer className="flex-none px-3 py-2 text-center text-[11px] text-neutral-400">
@@ -141,6 +162,29 @@ function StatusOverlay(props: {
           {action.label}
         </button>
       )}
+    </div>
+  );
+}
+
+function liveMessage(tryon: ReturnType<typeof useTryOn>, hasSelection: boolean): string | null {
+  if (tryon.model === 'loading') return t('modelLoading');
+  if (tryon.model === 'error') return t('modelError');
+  if (!hasSelection) return t('noProduct');
+  if (tryon.garmentStatus === 'loading') return t('garmentLoading');
+  if (tryon.garmentStatus === 'error') return t('garmentError');
+  if (tryon.body === 'no-body') return t('noBody');
+  if (tryon.body === 'too-close') return t('tooClose');
+  return null;
+}
+
+function Toast({ text }: { text: string | null }) {
+  if (!text) return null;
+  return (
+    <div
+      role="status"
+      className="absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[90%] rounded-lg bg-black/65 px-3 py-1.5 text-center text-xs text-neutral-100 backdrop-blur"
+    >
+      {text}
     </div>
   );
 }

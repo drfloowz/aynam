@@ -23,5 +23,9 @@ export default defineConfig({
       },
     ],
     action: { default_title: 'Aynam' },
+    // MediaPipe WASM için gerekli; uzaktan kod yok, eval yok.
+    content_security_policy: {
+      extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
+    },
   },
 });

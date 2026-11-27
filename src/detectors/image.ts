@@ -26,7 +26,8 @@ export function isPlaceholderUrl(url: string): boolean {
   return (
     url.startsWith('data:') ||
     url.startsWith('blob:') ||
-    /(?:^|[/_.-])(?:blank|spacer|placeholder|transparent|pixel|loading|lazy)\.(?:gif|png|svg)/i.test(
+    // ör. blank.gif, spacer.png, Zara: transparent-background.png
+    /(?:^|[/_.-])(?:blank|spacer|placeholder|transparent|pixel|loading|lazy)[\w-]*\.(?:gif|png|svg)(?:$|[?#])/i.test(
       url,
     )
   );
